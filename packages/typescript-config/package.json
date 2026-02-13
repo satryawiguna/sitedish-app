@@ -1,0 +1,15 @@
+{
+  "name": "@sitedish/typescript-config",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared TypeScript configuration",
+  "files": [
+    "*.json"
+  ],
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  }
+}

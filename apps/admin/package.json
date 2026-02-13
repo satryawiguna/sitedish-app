@@ -1,0 +1,48 @@
+{
+  "name": "@sitedish/admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Admin panel for Sitedish platform",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf .next"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.11.0",
+    "@emotion/react": "^11.11.4",
+    "@emotion/styled": "^11.11.5",
+    "@mui/icons-material": "^6.0.0",
+    "@mui/material": "^6.0.0",
+    "@mui/x-data-grid": "^7.0.0",
+    "@sitedish/shared-constants": "workspace:*",
+    "@sitedish/shared-hooks": "workspace:*",
+    "@sitedish/shared-types": "workspace:*",
+    "@sitedish/shared-utils": "workspace:*",
+    "axios": "^1.7.0",
+    "formik": "^2.4.0",
+    "next": "^15.5.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "yup": "^1.4.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sitedish/eslint-config": "workspace:*",
+    "@sitedish/typescript-config": "workspace:*",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^14.0.0",
+    "@types/node": "^20.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "autoprefixer": "^10.4.0",
+    "eslint": "^8.0.0",
+    "eslint-config-next": "^15.5.0",
+    "postcss": "^8.4.0",
+    "tailwindcss": "^3.4.0",
+    "typescript": "^5.7.0"
+  }
+}
