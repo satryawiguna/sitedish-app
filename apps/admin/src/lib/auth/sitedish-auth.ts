@@ -3,11 +3,7 @@
  * Handles token management, storage, and automatic renewal
  */
 
-import type {
-  SitedishAuthConfig,
-  SitedishTokenResponse,
-  SitedishTokenStorage,
-} from "@sitedish/shared-types";
+import type { SitedishAuthConfig, SitedishTokenResponse } from "@sitedish/shared-types";
 
 const AUTH_CONFIG: SitedishAuthConfig = {
   clientId: "9dd0a5ce-e6b1-4c8f-b321-3916a44d0935",

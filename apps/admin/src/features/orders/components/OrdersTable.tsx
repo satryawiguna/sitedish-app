@@ -106,7 +106,7 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                         className={`w-8 h-8 rounded-full ${platformInfo.bgColor} flex items-center justify-center`}
                         title={platformInfo.title}
                       >
-                        <span className={`material-icons text-${platformInfo.color} text-sm`}>
+                        <span className={`material-icons ${platformInfo.textColor} text-sm p-2`}>
                           {platformInfo.icon}
                         </span>
                       </div>

@@ -12,7 +12,7 @@ import type {
 
 export interface PlatformInfo {
   icon: string;
-  color: string;
+  textColor: string;
   bgColor: string;
   title: string;
 }
@@ -34,25 +34,25 @@ export function getPlatformInfo(platform: Platform): PlatformInfo {
   const platforms: Record<string, PlatformInfo> = {
     sitedish: {
       icon: "restaurant",
-      color: "primary",
+      textColor: "text-primary",
       bgColor: "bg-primary/10",
       title: "Sitedish",
     },
     thuisbezorgd: {
       icon: "star",
-      color: "orange-600",
+      textColor: "text-orange-600",
       bgColor: "bg-orange-100",
       title: "Thuisbezorgd",
     },
     ubereats: {
       icon: "bolt",
-      color: "green-600",
+      textColor: "text-green-600",
       bgColor: "bg-green-100",
       title: "UberEats",
     },
     deliveroo: {
       icon: "delivery_dining",
-      color: "cyan-600",
+      textColor: "text-cyan-600",
       bgColor: "bg-cyan-100",
       title: "Deliveroo",
     },

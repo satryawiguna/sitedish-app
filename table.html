@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Sitedish Orders Overview Tool</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              colors: {
+                "primary": "#00a393",
+                "background-light": "#f5f8f8",
+                "background-dark": "#0f2321",
+                "navy-800": "#0a1e1c",
+                "navy-700": "#112b29",
+              },
+              fontFamily: {
+                "display": ["Inter"]
+              },
+              borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+            },
+          },
+        }
+    </script>
+<style type="text/tailwindcss">
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-navy-800 dark:text-background-light min-h-screen">
+<header class="bg-white dark:bg-navy-800 border-b border-primary/10 px-6 py-4">
+<div class="max-w-screen-2xl mx-auto flex justify-between items-center">
+<div class="flex items-center gap-3">
+<div>
+<h1 class="text-xl font-bold tracking-tight text-primary"><img src="https://98be907e.delivery.rocketcdn.me/wp-content/uploads/2022/02/footer_logo.svg"></h1>
+</div>
+</div>
+</div>
+</header>
+<main class="max-w-screen-2xl mx-auto px-6 py-8">
+<section class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex flex-wrap items-center gap-3">
+<div class="relative">
+<span class="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-primary/60 text-lg">calendar_today</span>
+<select id="date-filter" class="pl-10 pr-10 py-2.5 bg-white dark:bg-navy-700 border border-primary/20 rounded-lg text-sm font-medium focus:ring-primary focus:border-primary outline-none appearance-none cursor-pointer min-w-[240px]">
+<option value="today" selected>Today</option>
+<option value="yesterday">Yesterday</option>
+<option value="last7days">Last 7 Days</option>
+<option value="last30days">Last 30 Days</option>
+<option value="currentMonth">Current Month</option>
+<option value="lastMonth">Last Month</option>
+<option value="thisYear">This Year</option>
+<option value="lastYear">Last Year</option>
+<option value="all">All Orders</option>
+</select>
+</div>
+<div class="relative">
+<span class="material-icons absolute left-3 top-1/2 -translate-y-1/2 text-primary/60 text-lg">restaurant</span>
+<select id="restaurant-filter" multiple class="pl-10 pr-10 py-2.5 bg-white dark:bg-navy-700 border border-primary/20 rounded-lg text-sm font-medium focus:ring-primary focus:border-primary outline-none cursor-pointer min-w-[240px]">
+<!-- Options will be populated by JavaScript -->
+</select>
+</div>
+</div>
+</section>
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div class="bg-white dark:bg-navy-800 p-5 rounded-xl border-l-4 border-primary shadow-sm">
+<p class="text-sm font-medium text-navy-800/60 dark:text-background-light/60 mb-1">Total Orders</p>
+<div class="flex items-end justify-between">
+<h3 class="text-3xl font-bold">142</h3>
+<div class="h-8 w-12 bg-primary/5 rounded flex items-center justify-center">
+<span class="material-icons text-primary text-sm">receipt_long</span>
+</div>
+</div>
+</div>
+<div class="bg-white dark:bg-navy-800 p-5 rounded-xl border-l-4 border-primary shadow-sm">
+<p class="text-sm font-medium text-navy-800/60 dark:text-background-light/60 mb-2">Turnover: Sitedish vs Thuisbezorgd</p>
+<div class="flex justify-between text-xs font-bold mb-2">
+<span>€1,642.50 <span class="text-[10px] font-medium opacity-60 ml-0.5">Sitedish</span></span>
+<span>€808.00 <span class="text-[10px] font-medium opacity-60 ml-0.5">Thuisbezorgd</span></span>
+</div>
+<div class="w-full h-2 bg-primary/10 rounded-full overflow-hidden flex">
+<div class="h-full bg-primary" style="width: 67%"></div>
+<div class="h-full bg-primary/40" style="width: 33%"></div>
+</div>
+</div>
+<div class="bg-white dark:bg-navy-800 p-5 rounded-xl border-l-4 border-primary shadow-sm">
+<p class="text-sm font-medium text-navy-800/60 dark:text-background-light/60 mb-1">Total Turnover</p>
+<div class="flex items-end justify-between">
+<h3 class="text-3xl font-bold">€2,450.50</h3>
+<span class="material-icons text-primary">trending_up</span>
+</div>
+</div>
+<div class="bg-white dark:bg-navy-800 p-5 rounded-xl border-l-4 border-primary shadow-sm">
+<p class="text-sm font-medium text-navy-800/60 dark:text-background-light/60 mb-1">Average Order Value</p>
+<div class="flex items-end justify-between">
+<h3 class="text-3xl font-bold">€17.25</h3>
+<div class="h-8 w-12 bg-primary/5 rounded flex items-center justify-center">
+<span class="material-icons text-primary text-sm">analytics</span>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-white dark:bg-navy-800 rounded-xl shadow-sm border border-primary/10 overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-background-light dark:bg-navy-700/50 text-navy-800/70 dark:text-background-light/70 text-xs font-bold uppercase tracking-wider">
+<th class="px-6 py-4">Order ID</th>
+<th class="px-6 py-4">Date &amp; Time</th>
+<th class="px-6 py-4">Restaurant</th>
+<th class="px-6 py-4">Type</th>
+<th class="px-6 py-4">Customer</th>
+<th class="px-6 py-4">Payment</th>
+<th class="px-6 py-4 text-right">Total</th>
+<th class="px-6 py-4 text-center">Source</th>
+<th class="px-6 py-4 text-right">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-primary/10">
+<tr class="hover:bg-primary/5 transition-colors group">
+<td class="px-6 py-4 font-bold text-sm">#SD-8942</td>
+<td class="px-6 py-4 text-sm whitespace-nowrap">01-02 <span class="opacity-50 font-medium ml-1">11:34</span></td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-icons text-primary text-lg">moped</span>
+<span class="text-sm font-medium">Delivery</span>
+</div>
+</td>
+<td class="px-6 py-4 text-sm">
+<p class="font-medium">Hoofdstraat 42B</p>
+<p class="text-xs opacity-60">1011 AB Amsterdam</p>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 uppercase">iDEAL</span>
+</td>
+<td class="px-6 py-4 text-right font-bold text-sm">€ 32.50</td>
+<td class="px-6 py-4">
+<div class="flex justify-center">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center" title="Sitedish">
+<span class="material-icons text-primary text-sm">restaurant</span>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm">View</button>
+</td>
+</tr>
+<tr class="hover:bg-primary/5 transition-colors group">
+<td class="px-6 py-4 font-bold text-sm">#SD-8941</td>
+<td class="px-6 py-4 text-sm whitespace-nowrap">01-02 <span class="opacity-50 font-medium ml-1">11:15</span></td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-icons text-primary text-lg">shopping_bag</span>
+<span class="text-sm font-medium">Takeout</span>
+</div>
+</td>
+<td class="px-6 py-4 text-sm">
+<p class="font-medium">M. Jansen</p>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 uppercase">Cash</span>
+</td>
+<td class="px-6 py-4 text-right font-bold text-sm">€ 18.20</td>
+<td class="px-6 py-4">
+<div class="flex justify-center">
+<div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center" title="Thuisbezorgd">
+<span class="material-icons text-orange-600 text-sm">star</span>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm">View</button>
+</td>
+</tr>
+<tr class="hover:bg-primary/5 transition-colors group">
+<td class="px-6 py-4 font-bold text-sm">#SD-8940</td>
+<td class="px-6 py-4 text-sm whitespace-nowrap">01-02 <span class="opacity-50 font-medium ml-1">10:55</span></td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-icons text-primary text-lg">moped</span>
+<span class="text-sm font-medium">Delivery</span>
+</div>
+</td>
+<td class="px-6 py-4 text-sm">
+<p class="font-medium">Kerkplein 5</p>
+<p class="text-xs opacity-60">1012 CD Amsterdam</p>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 uppercase">PIN</span>
+</td>
+<td class="px-6 py-4 text-right font-bold text-sm">€ 45.10</td>
+<td class="px-6 py-4">
+<div class="flex justify-center">
+<div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center" title="UberEats">
+<span class="material-icons text-green-600 text-sm">bolt</span>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm">View</button>
+</td>
+</tr>
+<tr class="hover:bg-primary/5 transition-colors group">
+<td class="px-6 py-4 font-bold text-sm">#SD-8939</td>
+<td class="px-6 py-4 text-sm whitespace-nowrap">01-02 <span class="opacity-50 font-medium ml-1">10:30</span></td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-icons text-primary text-lg">shopping_bag</span>
+<span class="text-sm font-medium">Takeout</span>
+</div>
+</td>
+<td class="px-6 py-4 text-sm">
+<p class="font-medium">Lisa de Boer</p>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 uppercase">iDEAL</span>
+</td>
+<td class="px-6 py-4 text-right font-bold text-sm">€ 12.00</td>
+<td class="px-6 py-4">
+<div class="flex justify-center">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center" title="Sitedish">
+<span class="material-icons text-primary text-sm">restaurant</span>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm">View</button>
+</td>
+</tr>
+<tr class="hover:bg-primary/5 transition-colors group">
+<td class="px-6 py-4 font-bold text-sm">#SD-8938</td>
+<td class="px-6 py-4 text-sm whitespace-nowrap">01-02 <span class="opacity-50 font-medium ml-1">10:12</span></td>
+<td class="px-6 py-4">
+<div class="flex items-center gap-2">
+<span class="material-icons text-primary text-lg">moped</span>
+<span class="text-sm font-medium">Delivery</span>
+</div>
+</td>
+<td class="px-6 py-4 text-sm">
+<p class="font-medium">Stationsweg 122</p>
+<p class="text-xs opacity-60">1015 GA Amsterdam</p>
+</td>
+<td class="px-6 py-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 uppercase">Cash</span>
+</td>
+<td class="px-6 py-4 text-right font-bold text-sm">€ 22.75</td>
+<td class="px-6 py-4">
+<div class="flex justify-center">
+<div class="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center" title="Thuisbezorgd">
+<span class="material-icons text-orange-600 text-sm">star</span>
+</div>
+</div>
+</td>
+<td class="px-6 py-4 text-right">
+<button class="bg-primary text-white px-4 py-1.5 rounded-md text-xs font-bold hover:bg-primary/90 transition-colors shadow-sm">View</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="px-6 py-4 bg-background-light dark:bg-navy-700/30 flex items-center justify-between border-t border-primary/10">
+<span class="text-xs font-medium text-navy-800/60 dark:text-background-light/60">Total: 142 orders</span>
+</div>
+</section>
+</main>
+<div class="fixed top-0 right-0 -z-10 w-1/3 h-1/2 bg-gradient-to-bl from-primary/5 to-transparent pointer-events-none"></div>
+<div class="fixed bottom-0 left-0 -z-10 w-1/4 h-1/3 bg-gradient-to-tr from-primary/5 to-transparent pointer-events-none"></div>
+
+<script src="js/auth.js"></script>
+<script src="js/api.js"></script>
+<script src="js/table.js"></script>
+</body>
+</html>

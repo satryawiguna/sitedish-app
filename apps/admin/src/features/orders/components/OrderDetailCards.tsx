@@ -47,7 +47,7 @@ export function OrderInfoCard({ order }: OrderInfoCardProps) {
             <div
               className={`w-5 h-5 rounded-full ${platformInfo.bgColor} flex items-center justify-center`}
             >
-              <span className={`material-icons text-${platformInfo.color} text-[10px]`}>
+              <span className={`material-icons ${platformInfo.textColor} text-[10px]`}>
                 {platformInfo.icon}
               </span>
             </div>

@@ -7,10 +7,13 @@ import CssBaseline from "@mui/material/CssBaseline";
 const theme = createTheme({
   palette: {
     primary: {
-      main: "#1976d2",
+      main: "#2e7d32",
     },
     secondary: {
-      main: "#dc004e",
+      main: "#ed6c02",
+    },
+    background: {
+      default: "#f5f5f5",
     },
   },
 });
