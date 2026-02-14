@@ -18,3 +18,17 @@ export interface SitedishTokenStorage {
   token: string;
   expiry: number;
 }
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  address?: string;
+  city?: string;
+  postalCode?: string;
+  phone?: string;
+  email?: string;
+}
+
+export interface AggregatedRestaurant extends Restaurant {
+  clientId: string; // Track which client this restaurant belongs to
+}

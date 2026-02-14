@@ -16,9 +16,10 @@ import {
   getOrderTypeIcon,
 } from "../../../lib/utils";
 import type { Order } from "@sitedish/shared-types";
+import type { AggregatedOrder } from "../../../lib/api/sitedish-api";
 
 interface OrdersTableProps {
-  orders: Order[];
+  orders: AggregatedOrder[];
 }
 
 export function OrdersTable({ orders }: OrdersTableProps) {
@@ -38,8 +39,8 @@ export function OrdersTable({ orders }: OrdersTableProps) {
     (a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()
   );
 
-  const handleRowClick = (order: Order) => {
-    router.push(`/orders/${order.platform}/${order.id}`);
+  const handleRowClick = (order: AggregatedOrder) => {
+    router.push(`/orders/${order.platform}/${order.id}?clientId=${order.clientId}`);
   };
 
   return (

@@ -6,7 +6,7 @@
 import { sitedishAuth } from "../auth/sitedish-auth";
 import type { Order, OrdersResponse, Platform } from "@sitedish/shared-types";
 
-const BASE_URL = "https://api.sitedish.nl/api/v1";
+const BASE_URL = process.env.NEXT_PUBLIC_SITEDISH_API_URL || "https://api.sitedish.nl/api/v1";
 
 class SitedishAPIClient {
   private baseUrl: string;

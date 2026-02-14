@@ -5,24 +5,25 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { sitedishAPI } from "../../../lib/api";
-import type { Order, Platform } from "@sitedish/shared-types";
+import { sitedishAPI } from "../../../lib/api/sitedish-api";
+import type { Platform } from "@sitedish/shared-types";
+import type { AggregatedOrder } from "../../../lib/api/sitedish-api";
 
 interface UseOrderState {
-  order: Order | null;
+  order: AggregatedOrder | null;
   loading: boolean;
   error: Error | null;
   refetch: () => Promise<void>;
 }
 
-export function useOrder(platform: Platform, orderId: string): UseOrderState {
-  const [order, setOrder] = useState<Order | null>(null);
+export function useOrder(platform: Platform, orderId: string, clientId: string): UseOrderState {
+  const [order, setOrder] = useState<AggregatedOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   const fetchOrder = useCallback(async () => {
-    if (!platform || !orderId) {
-      setError(new Error("Platform and order ID are required"));
+    if (!platform || !orderId || !clientId) {
+      setError(new Error("Platform, order ID, and client ID are required"));
       setLoading(false);
       return;
     }
@@ -31,7 +32,7 @@ export function useOrder(platform: Platform, orderId: string): UseOrderState {
       setLoading(true);
       setError(null);
 
-      const orderData = await sitedishAPI.getOrder(platform, orderId);
+      const orderData = await sitedishAPI.getOrder(clientId, platform, orderId);
       setOrder(orderData);
     } catch (err) {
       setError(err as Error);
@@ -39,7 +40,7 @@ export function useOrder(platform: Platform, orderId: string): UseOrderState {
     } finally {
       setLoading(false);
     }
-  }, [platform, orderId]);
+  }, [platform, orderId, clientId]);
 
   useEffect(() => {
     fetchOrder();

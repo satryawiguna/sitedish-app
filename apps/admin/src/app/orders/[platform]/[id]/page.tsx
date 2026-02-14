@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   useOrder,
   OrderInfoCard,
@@ -13,10 +13,29 @@ import type { Platform } from "@sitedish/shared-types";
 
 export default function OrderDetailPage() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const platform = params.platform as Platform;
   const orderId = params.id as string;
+  const clientId = searchParams.get("clientId");
 
-  const { order, loading, error } = useOrder(platform, orderId);
+  // Redirect back if clientId is missing
+  if (!clientId) {
+    return (
+      <div className="min-h-screen bg-background-light dark:bg-background-dark flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-red-600 mb-4">Client ID is required to view order details.</p>
+          <Link
+            href="/orders"
+            className="inline-block bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary/90"
+          >
+            Back to Orders
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const { order, loading, error } = useOrder(platform, orderId, clientId);
 
   if (loading) {
     return (

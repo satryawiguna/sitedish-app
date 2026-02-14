@@ -10,14 +10,22 @@ import {
   PlatformBreakdown,
   OrdersTable,
   DateFilter,
+  RestaurantFilter,
 } from "../../features/orders";
 import { formatCurrency } from "../../lib/utils";
-import type { DateFilterOption } from "@sitedish/shared-types";
+import type { DateFilterOption, AggregatedRestaurant } from "@sitedish/shared-types";
 
 export default function OrdersPage() {
   const [dateFilter, setDateFilter] = useState<DateFilterOption>("today");
+  const [selectedRestaurant, setSelectedRestaurant] = useState<AggregatedRestaurant | null>(null);
   const { orders, loading, error } = useOrders("all", dateFilter);
-  const statistics = useOrderStatistics(orders);
+
+  // Filter orders by selected restaurant if one is selected
+  const filteredOrders = selectedRestaurant
+    ? orders.filter((order) => order.clientId === selectedRestaurant.clientId)
+    : orders;
+
+  const statistics = useOrderStatistics(filteredOrders);
 
   return (
     <div className="min-h-screen bg-background-light dark:bg-background-dark">
@@ -50,6 +58,7 @@ export default function OrdersPage() {
         <section className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <DateFilter value={dateFilter} onChange={setDateFilter} />
+            <RestaurantFilter value={selectedRestaurant} onChange={setSelectedRestaurant} />
           </div>
         </section>
 
@@ -77,7 +86,7 @@ export default function OrdersPage() {
           <div className="bg-white dark:bg-navy-800 rounded-xl shadow-sm border border-primary/10 overflow-hidden">
             <div className="px-6 py-12 text-center">
               <CircularProgress sx={{ color: "#00a393", mb: 2 }} />
-              <div className="text-sm opacity-60">Loading orders...</div>
+              <div className="text-sm opacity-60">Loading orders from all clients...</div>
             </div>
           </div>
         ) : error ? (
@@ -87,7 +96,7 @@ export default function OrdersPage() {
             </div>
           </div>
         ) : (
-          <OrdersTable orders={orders} />
+          <OrdersTable orders={filteredOrders} />
         )}
       </main>
 

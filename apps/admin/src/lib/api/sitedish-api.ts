@@ -1,12 +1,17 @@
 /**
  * Sitedish API Client
- * Handles all API calls to Sitedish API endpoints
+ * Aggregates data from multiple Sitedish clients
  */
 
 import { sitedishAuth } from "../auth/sitedish-auth";
 import type { Order, OrdersResponse, Platform } from "@sitedish/shared-types";
+import type { Restaurant, AggregatedRestaurant } from "@sitedish/shared-types";
 
-const BASE_URL = "https://api.sitedish.nl/api/v1";
+const BASE_URL = process.env.NEXT_PUBLIC_SITEDISH_API_URL || "https://api.sitedish.nl/api/v1";
+
+export interface AggregatedOrder extends Order {
+  clientId: string; // Track which client this order belongs to
+}
 
 class SitedishAPIClient {
   private baseUrl: string;
@@ -16,11 +21,15 @@ class SitedishAPIClient {
   }
 
   /**
-   * Make an authenticated API request
+   * Make an authenticated request for a specific client
    */
-  private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  private async request<T>(
+    clientId: string,
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
     try {
-      const token = await sitedishAuth.getAccessToken();
+      const token = await sitedishAuth.getAccessToken(clientId);
 
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         ...options,
@@ -32,105 +41,220 @@ class SitedishAPIClient {
       });
 
       if (!response.ok) {
-        throw new Error(`API request failed: ${response.status} ${response.statusText}`);
+        throw new Error(
+          `API request failed for client ${clientId}: ${response.status} ${response.statusText}`
+        );
       }
 
       return await response.json();
     } catch (error) {
-      console.error(`Error making request to ${endpoint}:`, error);
+      console.error(`Error making request to ${endpoint} for client ${clientId}:`, error);
       throw error;
     }
   }
 
   /**
-   * Get archived orders for a date range
+   * Get archived orders from all clients and aggregate them
    */
-  async getArchivedOrders(
+  async getArchivedOrdersFromAllClients(
     platform: Platform = "all",
     start?: string | null,
     end?: string | null
-  ): Promise<OrdersResponse> {
-    let endpoint = `/orders/archived/${platform}`;
+  ): Promise<AggregatedOrder[]> {
+    const clientIds = sitedishAuth.getClientIds();
 
+    // Build endpoint
+    let endpoint = `/orders/archived/${platform}`;
     const params = new URLSearchParams();
     if (start) params.append("start", start);
     if (end) params.append("end", end);
-
     if (params.toString()) {
       endpoint += `?${params.toString()}`;
     }
 
-    return this.request<OrdersResponse>(endpoint);
-  }
+    // Fetch orders from all clients in parallel
+    const orderPromises = clientIds.map(async (clientId) => {
+      try {
+        const response = await this.request<OrdersResponse>(clientId, endpoint);
+        const orders = Array.isArray(response) ? response : response.orders || [];
 
-  /**
-   * Get recent orders for current day
-   */
-  async getRecentOrders(platform: Platform = "all"): Promise<OrdersResponse> {
-    return this.request<OrdersResponse>(`/orders/recent/${platform}`);
-  }
-
-  /**
-   * Get a single order by ID
-   */
-  async getOrder(platform: Platform, orderId: string): Promise<Order> {
-    return this.request<Order>(`/order/${platform}/${orderId}`);
-  }
-
-  /**
-   * Update an order
-   */
-  async updateOrder(
-    platform: Platform,
-    orderId: string,
-    updateData: Partial<Order>
-  ): Promise<Order> {
-    return this.request<Order>(`/order/${platform}/${orderId}`, {
-      method: "PUT",
-      body: JSON.stringify(updateData),
+        // Add clientId to each order
+        return orders.map((order) => ({
+          ...order,
+          clientId,
+        })) as AggregatedOrder[];
+      } catch (error) {
+        console.error(`Failed to fetch orders for client ${clientId}:`, error);
+        return [] as AggregatedOrder[];
+      }
     });
+
+    // Wait for all requests to complete
+    const ordersArrays = await Promise.all(orderPromises);
+
+    // Flatten and sort by date/time (most recent first)
+    const allOrders = ordersArrays.flat();
+    return this.sortOrdersByDateTime(allOrders);
   }
 
   /**
-   * Get unconfirmed orders
+   * Get recent orders from all clients
    */
-  async getUnconfirmedOrders(platform: Platform = "all"): Promise<OrdersResponse> {
-    return this.request<OrdersResponse>(`/orders/unconfirmed/${platform}`);
+  async getRecentOrdersFromAllClients(platform: Platform = "all"): Promise<AggregatedOrder[]> {
+    const clientIds = sitedishAuth.getClientIds();
+    const endpoint = `/orders/recent/${platform}`;
+
+    const orderPromises = clientIds.map(async (clientId) => {
+      try {
+        const response = await this.request<OrdersResponse>(clientId, endpoint);
+        const orders = Array.isArray(response) ? response : response.orders || [];
+
+        return orders.map((order) => ({
+          ...order,
+          clientId,
+        })) as AggregatedOrder[];
+      } catch (error) {
+        console.error(`Failed to fetch recent orders for client ${clientId}:`, error);
+        return [] as AggregatedOrder[];
+      }
+    });
+
+    const ordersArrays = await Promise.all(orderPromises);
+    const allOrders = ordersArrays.flat();
+    return this.sortOrdersByDateTime(allOrders);
   }
 
   /**
-   * Get preordered orders
+   * Get unconfirmed orders from all clients
    */
-  async getPreorders(platform: Platform = "sitedish"): Promise<OrdersResponse> {
-    return this.request<OrdersResponse>(`/orders/preordered/${platform}`);
+  async getUnconfirmedOrdersFromAllClients(platform: Platform = "all"): Promise<AggregatedOrder[]> {
+    const clientIds = sitedishAuth.getClientIds();
+    const endpoint = `/orders/unconfirmed/${platform}`;
+
+    const orderPromises = clientIds.map(async (clientId) => {
+      try {
+        const response = await this.request<OrdersResponse>(clientId, endpoint);
+        const orders = Array.isArray(response) ? response : response.orders || [];
+
+        return orders.map((order) => ({
+          ...order,
+          clientId,
+        })) as AggregatedOrder[];
+      } catch (error) {
+        console.error(`Failed to fetch unconfirmed orders for client ${clientId}:`, error);
+        return [] as AggregatedOrder[];
+      }
+    });
+
+    const ordersArrays = await Promise.all(orderPromises);
+    const allOrders = ordersArrays.flat();
+    return this.sortOrdersByDateTime(allOrders);
   }
 
   /**
-   * Get deleted orders
+   * Get preordered orders from all clients
    */
-  async getDeletedOrders(): Promise<OrdersResponse> {
-    return this.request<OrdersResponse>("/orders/deleted");
+  async getPreordersFromAllClients(platform: Platform = "sitedish"): Promise<AggregatedOrder[]> {
+    const clientIds = sitedishAuth.getClientIds();
+    const endpoint = `/orders/preordered/${platform}`;
+
+    const orderPromises = clientIds.map(async (clientId) => {
+      try {
+        const response = await this.request<OrdersResponse>(clientId, endpoint);
+        const orders = Array.isArray(response) ? response : response.orders || [];
+
+        return orders.map((order) => ({
+          ...order,
+          clientId,
+        })) as AggregatedOrder[];
+      } catch (error) {
+        console.error(`Failed to fetch preorders for client ${clientId}:`, error);
+        return [] as AggregatedOrder[];
+      }
+    });
+
+    const ordersArrays = await Promise.all(orderPromises);
+    const allOrders = ordersArrays.flat();
+    return this.sortOrdersByDateTime(allOrders);
   }
 
   /**
-   * Get turnover data
+   * Get restaurants from all clients and aggregate them
    */
-  async getTurnover(): Promise<any> {
-    return this.request("/accounting/turnover");
+  async getRestaurantsFromAllClients(): Promise<AggregatedRestaurant[]> {
+    const clientIds = sitedishAuth.getClientIds();
+    const endpoint = `/restaurant`;
+
+    const restaurantPromises = clientIds.map(async (clientId) => {
+      try {
+        const response = await this.request<any>(clientId, endpoint);
+
+        // Handle different response formats
+        let restaurantArray: Restaurant[] = [];
+        if (Array.isArray(response)) {
+          restaurantArray = response;
+        } else if (response && typeof response === "object") {
+          // Check if it's a single restaurant object
+          if (response.id && response.name) {
+            restaurantArray = [response];
+          } else if (response.restaurant) {
+            restaurantArray = Array.isArray(response.restaurant)
+              ? response.restaurant
+              : [response.restaurant];
+          } else if (response.data) {
+            restaurantArray = Array.isArray(response.data) ? response.data : [response.data];
+          }
+        }
+
+        // Add clientId to each restaurant
+        return restaurantArray.map((restaurant) => ({
+          ...restaurant,
+          clientId,
+        })) as AggregatedRestaurant[];
+      } catch (error) {
+        console.error(`Failed to fetch restaurants for client ${clientId}:`, error);
+        return [] as AggregatedRestaurant[];
+      }
+    });
+
+    // Wait for all requests to complete
+    const restaurantArrays = await Promise.all(restaurantPromises);
+
+    // Flatten the results
+    const allRestaurants = restaurantArrays.flat();
+    console.log(`Total restaurants from all clients: ${allRestaurants.length}`, allRestaurants);
+    return allRestaurants;
   }
 
   /**
-   * Get restaurant menu
+   * Get a single order from a specific client
    */
-  async getRestaurantMenu(): Promise<any> {
-    return this.request("/restaurant/menu");
+  async getOrder(clientId: string, platform: Platform, orderId: string): Promise<AggregatedOrder> {
+    const endpoint = `/order/${platform}/${orderId}`;
+
+    try {
+      const order = await this.request<Order>(clientId, endpoint);
+
+      // Add clientId to the order
+      return {
+        ...order,
+        clientId,
+      } as AggregatedOrder;
+    } catch (error) {
+      console.error(`Failed to fetch order ${orderId} for client ${clientId}:`, error);
+      throw error;
+    }
   }
 
   /**
-   * Get restaurant reviews
+   * Sort orders by date and time (most recent first)
    */
-  async getRestaurantReviews(): Promise<any> {
-    return this.request("/restaurant/reviews");
+  private sortOrdersByDateTime(orders: AggregatedOrder[]): AggregatedOrder[] {
+    return orders.sort((a, b) => {
+      const dateA = new Date(`${a.orderDate}${a.orderTime ? " " + a.orderTime : ""}`).getTime();
+      const dateB = new Date(`${b.orderDate}${b.orderTime ? " " + b.orderTime : ""}`).getTime();
+      return dateB - dateA; // Descending order (most recent first)
+    });
   }
 }
 

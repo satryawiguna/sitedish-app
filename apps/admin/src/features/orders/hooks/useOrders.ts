@@ -1,16 +1,17 @@
 /**
- * Custom hook for fetching orders
+ * Custom hook for fetching orders from all clients
  */
 
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { sitedishAPI } from "../../../lib/api";
+import { sitedishAPI } from "../../../lib/api/sitedish-api";
 import { getDateRange } from "../../../lib/utils";
-import type { Order, Platform, DateFilterOption } from "@sitedish/shared-types";
+import type { AggregatedOrder } from "../../../lib/api/sitedish-api";
+import type { Platform, DateFilterOption } from "@sitedish/shared-types";
 
 interface UseOrdersState {
-  orders: Order[];
+  orders: AggregatedOrder[];
   loading: boolean;
   error: Error | null;
   refetch: () => Promise<void>;
@@ -20,7 +21,7 @@ export function useOrders(
   platform: Platform = "all",
   dateFilter: DateFilterOption = "today"
 ): UseOrdersState {
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<AggregatedOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
@@ -31,13 +32,12 @@ export function useOrders(
 
       const { start, end } = getDateRange(dateFilter);
 
-      const response = await sitedishAPI.getArchivedOrders(platform, start, end);
-      const ordersData = Array.isArray(response) ? response : response.orders || [];
+      const ordersData = await sitedishAPI.getArchivedOrdersFromAllClients(platform, start, end);
 
       setOrders(ordersData);
     } catch (err) {
       setError(err as Error);
-      console.error("Error fetching orders:", err);
+      console.error("Error fetching orders from all clients:", err);
     } finally {
       setLoading(false);
     }

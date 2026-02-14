@@ -105,3 +105,8 @@ export interface CreateOrderRequest {
   items: OrderItem[];
   shippingAddress: string;
 }
+
+// Multi-client order with client identification
+export interface AggregatedOrder extends Order {
+  clientId: string; // Identifies which client this order belongs to
+}
