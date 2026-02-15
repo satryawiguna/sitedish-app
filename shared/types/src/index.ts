@@ -14,3 +14,5 @@ export * from "./product";
 export * from "./order";
 // Auth types
 export * from "./auth";
+// Sitedish types
+export * from "./sitedish";

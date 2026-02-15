@@ -1,15 +1,18 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  transpilePackages: [
+    "@sitedish/shared-types",
+    "@sitedish/shared-constants",
+    "@sitedish/shared-hooks",
+    "@sitedish/shared-utils",
+  ],
   modularizeImports: {
     "@mui/material": {
       transform: "@mui/material/{{kebab-case}}",
     },
     "@mui/icons-material": {
       transform: "@mui/icons-material/{{PascalCase}}",
-    },
-    "@mui/x-data-grid": {
-      transform: "@mui/x-data-grid/{{member}}",
     },
     "lodash-es": {
       transform: "lodash-es/{{member}}",
