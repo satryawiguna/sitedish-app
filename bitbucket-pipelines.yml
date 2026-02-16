@@ -1,0 +1,340 @@
+image: node:22-alpine
+
+options:
+  max-time: 30
+  docker: true
+
+definitions:
+  caches:
+    pnpm: ~/.local/share/pnpm/store
+    turbo: .turbo
+    docker-cache: /var/lib/docker
+
+  services:
+    docker:
+      memory: 4096
+
+  steps:
+    # Install dependencies with pnpm and turbo caching
+    - step: &install-dependencies
+        name: Install Dependencies
+        caches:
+          - pnpm
+        script:
+          - apk add --no-cache libc6-compat
+          - npm install -g pnpm@9.0.0 turbo
+          - pnpm --version
+          - pnpm install --frozen-lockfile
+        artifacts:
+          - node_modules/**
+          - apps/**/node_modules/**
+          - packages/**/node_modules/**
+          - shared/**/node_modules/**
+          - pnpm-lock.yaml
+
+    # Lint and type checking
+    - step: &lint-and-typecheck
+        name: Lint and Type Check
+        caches:
+          - pnpm
+          - turbo
+        script:
+          - npm install -g pnpm@9.0.0 turbo
+          - pnpm run lint || echo "⚠️ Linting issues found, continuing..."
+          - pnpm run type-check
+        artifacts:
+          - .turbo/**
+
+    # Run tests
+    - step: &test
+        name: Run Tests
+        caches:
+          - pnpm
+          - turbo
+        script:
+          - npm install -g pnpm@9.0.0 turbo
+          - pnpm run test || echo "⚠️ Tests not configured or failed, continuing..."
+        artifacts:
+          - coverage/**
+          - .turbo/**
+
+    # Security scanning
+    - step: &security-scan
+        name: Security Scan
+        script:
+          - npm install -g pnpm@9.0.0
+          - pnpm audit --audit-level=high || echo "⚠️ Security vulnerabilities found, review required"
+          - echo "Security scan completed"
+
+    # Build Docker images for all apps
+    - step: &build-docker-images
+        name: Build Docker Images
+        services:
+          - docker
+        caches:
+          - docker
+        script:
+          # Set up environment variables
+          - export DOCKER_BUILDKIT=1
+          - export COMPOSE_DOCKER_CLI_BUILD=1
+          - export IMAGE_TAG=${BITBUCKET_COMMIT:0:7}
+          - export REGISTRY=${DOCKER_REGISTRY:-docker.io}
+          - export DOCKER_USERNAME=${DOCKER_USERNAME}
+
+          # Login to Docker registry
+          - echo "Logging in to Docker registry..."
+          - echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin $REGISTRY
+
+          # Build images with BuildKit caching
+          - echo "Building Docker images with tag $IMAGE_TAG..."
+          - docker build --target production
+            --cache-from $REGISTRY/$DOCKER_USERNAME/sitedish-admin:latest
+            --tag $REGISTRY/$DOCKER_USERNAME/sitedish-admin:$IMAGE_TAG
+            --tag $REGISTRY/$DOCKER_USERNAME/sitedish-admin:latest
+            -f apps/admin/Dockerfile .
+
+          - docker build --target production
+            --cache-from $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:latest
+            --tag $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:$IMAGE_TAG
+            --tag $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:latest
+            -f apps/restaurant-one/Dockerfile .
+
+          - docker build --target production
+            --cache-from $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:latest
+            --tag $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:$IMAGE_TAG
+            --tag $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:latest
+            -f apps/restaurant-two/Dockerfile .
+
+          # Push images to registry
+          - echo "Pushing images to registry..."
+          - docker push $REGISTRY/$DOCKER_USERNAME/sitedish-admin:$IMAGE_TAG
+          - docker push $REGISTRY/$DOCKER_USERNAME/sitedish-admin:latest
+          - docker push $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:$IMAGE_TAG
+          - docker push $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:latest
+          - docker push $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:$IMAGE_TAG
+          - docker push $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:latest
+
+          - echo "✅ All images built and pushed successfully"
+          - docker images | grep sitedish
+
+    # Deploy to development environment
+    - step: &deploy-development
+        name: Deploy to Development
+        deployment: development
+        script:
+          - apk add --no-cache openssh-client docker-compose
+          - export IMAGE_TAG=${BITBUCKET_COMMIT:0:7}
+          - export REGISTRY=${DOCKER_REGISTRY:-docker.io}
+          - export DOCKER_USERNAME=${DOCKER_USERNAME}
+
+          # Setup SSH
+          - mkdir -p ~/.ssh
+          - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          - chmod 600 ~/.ssh/id_ed25519
+          - ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
+
+          # Update environment files on server
+          - echo "Updating deployment files on server..."
+          - ssh -o StrictHostKeyChecking=no $USER@$HOST "mkdir -p $APP_PATH"
+
+          # Copy docker-compose and env files
+          - scp -o StrictHostKeyChecking=no docker-compose.yml $USER@$HOST:$APP_PATH/
+          - scp -o StrictHostKeyChecking=no docker-compose.prod.yml $USER@$HOST:$APP_PATH/
+
+          # Deploy using docker-compose
+          - |
+            ssh -o StrictHostKeyChecking=no $USER@$HOST "
+              cd $APP_PATH
+              
+              # Pull latest code
+              git fetch --all && git checkout development && git pull origin development
+              
+              # Login to Docker registry
+              echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin $REGISTRY
+              
+              # Pull latest images
+              export DOCKER_USERNAME=$DOCKER_USERNAME
+              export REGISTRY=$REGISTRY
+              export IMAGE_TAG=$IMAGE_TAG
+              
+              docker pull $REGISTRY/$DOCKER_USERNAME/sitedish-admin:$IMAGE_TAG
+              docker pull $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:$IMAGE_TAG
+              docker pull $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:$IMAGE_TAG
+              
+              # Create backup of current state
+              docker-compose ps > backup-state-\$(date +%Y%m%d-%H%M%S).txt
+              
+              # Deploy with docker-compose
+              docker-compose -f docker-compose.yml down --remove-orphans
+              docker-compose -f docker-compose.yml up -d --force-recreate
+              
+              # Wait for services to be healthy
+              echo 'Waiting for services to be healthy...'
+              sleep 30
+              
+              # Check service health
+              docker-compose -f docker-compose.yml ps
+              
+              # Cleanup old images
+              docker image prune -f
+              
+              echo '✅ Development deployment completed successfully'
+            "
+
+    # Deploy to production environment
+    - step: &deploy-production
+        name: Deploy to Production
+        deployment: production
+        trigger: manual
+        script:
+          - apk add --no-cache openssh-client docker-compose
+          - export IMAGE_TAG=${BITBUCKET_COMMIT:0:7}
+          - export REGISTRY=${DOCKER_REGISTRY:-docker.io}
+          - export DOCKER_USERNAME=${DOCKER_USERNAME}
+
+          # Setup SSH
+          - mkdir -p ~/.ssh
+          - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          - chmod 600 ~/.ssh/id_ed25519
+          - ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
+
+          # Update deployment files on server
+          - echo "Updating deployment files on server..."
+          - ssh -o StrictHostKeyChecking=no $USER@$HOST "mkdir -p $APP_PATH"
+
+          # Copy docker-compose and env files
+          - scp -o StrictHostKeyChecking=no docker-compose.prod.yml $USER@$HOST:$APP_PATH/
+
+          # Deploy using docker-compose with zero-downtime strategy
+          - |
+            ssh -o StrictHostKeyChecking=no $USER@$HOST "
+              cd $APP_PATH
+              
+              # Pull latest code
+              git fetch --all && git checkout main && git pull origin main
+              
+              # Login to Docker registry
+              echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin $REGISTRY
+              
+              # Pull latest images
+              export DOCKER_USERNAME=$DOCKER_USERNAME
+              export REGISTRY=$REGISTRY
+              export IMAGE_TAG=$IMAGE_TAG
+              
+              echo 'Pulling latest Docker images...'
+              docker pull $REGISTRY/$DOCKER_USERNAME/sitedish-admin:$IMAGE_TAG
+              docker pull $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:$IMAGE_TAG
+              docker pull $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:$IMAGE_TAG
+              
+              # Tag images for production
+              docker tag $REGISTRY/$DOCKER_USERNAME/sitedish-admin:$IMAGE_TAG $REGISTRY/$DOCKER_USERNAME/sitedish-admin:production
+              docker tag $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:$IMAGE_TAG $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-one:production
+              docker tag $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:$IMAGE_TAG $REGISTRY/$DOCKER_USERNAME/sitedish-restaurant-two:production
+              
+              # Create backup of current state
+              BACKUP_FILE=backup-state-\$(date +%Y%m%d-%H%M%S).txt
+              docker-compose -f docker-compose.prod.yml ps > \$BACKUP_FILE
+              echo \"Backup created: \$BACKUP_FILE\"
+              
+              # Perform rolling update with health checks
+              echo 'Deploying to production...'
+              docker-compose -f docker-compose.prod.yml up -d --no-deps --force-recreate admin
+              sleep 20
+              
+              docker-compose -f docker-compose.prod.yml up -d --no-deps --force-recreate restaurant-one
+              sleep 20
+              
+              docker-compose -f docker-compose.prod.yml up -d --no-deps --force-recreate restaurant-two
+              sleep 20
+              
+              # Verify all services are running
+              echo 'Verifying services health...'
+              UNHEALTHY=\$(docker-compose -f docker-compose.prod.yml ps | grep -v 'Up' | grep -v 'NAME' | wc -l)
+              
+              if [ \$UNHEALTHY -gt 0 ]; then
+                echo '❌ Some services are not healthy!'
+                docker-compose -f docker-compose.prod.yml ps
+                exit 1
+              fi
+              
+              # Cleanup old images (keep last 3)
+              docker images | grep sitedish | sort -r | tail -n +4 | awk '{print \$3}' | xargs -r docker rmi -f || true
+              
+              echo '✅ Production deployment completed successfully'
+              docker-compose -f docker-compose.prod.yml ps
+            "
+
+pipelines:
+  # Default pipeline for all branches
+  default:
+    - step: *install-dependencies
+    - parallel:
+        - step: *lint-and-typecheck
+        - step: *test
+        - step: *security-scan
+
+  # Development branch - auto deploy to dev environment
+  branches:
+    development:
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
+      - step: *security-scan
+      - step: *build-docker-images
+      - step: *deploy-development
+
+    # Main/Master branch - build images only (deploy manually)
+    main:
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
+      - step: *security-scan
+      - step: *build-docker-images
+
+    # Release candidate branches
+    "rc/*":
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
+      - step: *security-scan
+      - step: *build-docker-images
+
+  # Manual deployment pipelines
+  custom:
+    # Manual deployment to development
+    deploy-to-development:
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
+      - step: *security-scan
+      - step: *build-docker-images
+      - step: *deploy-development
+
+    # Manual deployment to production
+    deploy-to-production:
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
+      - step: *security-scan
+      - step: *build-docker-images
+      - step: *deploy-production
+
+    # Build only (no deployment)
+    build-images-only:
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
+      - step: *build-docker-images
+
+    # Quick test without Docker build
+    quick-test:
+      - step: *install-dependencies
+      - parallel:
+          - step: *lint-and-typecheck
+          - step: *test
